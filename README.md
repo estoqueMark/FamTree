@@ -1,11 +1,7 @@
 # Our family tree
 
-A PHP and MySQL family tree. Supports several partners per person, living and deceased people, search, and separate view and edit passwords.
+Plain HTML, CSS and JavaScript front end, Supabase for the database and logins, Vercel for hosting.
 
-## Set up
-1. Create a MySQL database and import `schema.sql`.
-2. Copy `config.sample.php` to `config.php` and fill in the database details and passwords.
-3. Upload `index.php`, `style.css` and `config.php` to your PHP host.
-
-`config.php` holds passwords and is listed in `.gitignore`, so it is never committed.
-"# FamTree" 
+1. Supabase: create a project, run `schema.sql` in the SQL Editor, create accounts under Authentication > Users, turn off public sign-ups.
+2. Put the project URL and anon key in `config.js`.
+3. Vercel: import this repository, framework preset "Other", no build command.
