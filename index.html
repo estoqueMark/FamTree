@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
 <title>Family Tree</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -159,18 +160,19 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
 <header>
   <h1>Family Tree</h1>
   <p class="sub" id="count">No one added yet.</p>
-  <p class="sub"><button type="button" class="primary" id="jump" hidden>Add a person</button> <button type="button" id="out" hidden>Log out</button></p>
+  <p class="sub"><button type="button" class="primary" id="jump" hidden>Add a person</button> <button type="button" id="signin" hidden>Editor sign in</button> <button type="button" id="out" hidden>Log out</button></p>
   <div class="note" id="note" role="status" hidden><span id="noteText"></span> <button type="button" id="noteBtn" hidden></button></div>
 </header>
 <div class="panel" id="login" hidden>
   <h2>Sign in</h2>
-  <p class="lede">For family members. Ask the tree’s owner if you need an account.</p>
+  <p class="lede">For editors and family members with an account. Everyone else can view the tree without signing in.</p>
   <label for="em">Email</label><input id="em" type="email" autocomplete="username">
   <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password">
   <p class="err" id="lerr" role="alert"></p>
   <div class="btns"><button type="button" class="primary" id="lbtn">Sign in</button></div>
   <p class="lede"><button type="button" class="linkbtn" id="forgot">Forgot your password?</button></p>
   <p class="lede" id="lmsg" role="status"></p>
+  <p class="lede"><button type="button" class="linkbtn" id="backTree">Back to the tree</button></p>
 </div>
 <div class="panel" id="setpw" hidden>
   <h2>Choose a password</h2>
@@ -264,7 +266,7 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
     <div class="backup second" id="invitebar" hidden>
       <span>Invite a family member by email.</span>
       <input type="email" id="invEmail" placeholder="name@example.com" aria-label="Email address to invite" autocomplete="off">
-      <select id="invRole" aria-label="Access level"><option value="viewer">Can view</option><option value="editor">Can edit</option></select>
+      <select id="invRole" aria-label="Access level"><option value="viewer">Family (sees all details)</option><option value="editor">Editor (can change the tree)</option></select>
       <button type="button" id="invGo">Send invite</button>
       <span id="invMsg" role="status"></span>
     </div>
@@ -279,7 +281,7 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
 <script src="config.js"></script>
 <script>
 (function(){
-  var people=[], selected=null, editing=null, delArmed=false, canWrite=false, sb=null, session=null, collapsed={}, focusId=null, dupAsked="", needPw=false, LINK=(location.hash.match(/type=(invite|recovery)/)||[])[1]||"";
+  var people=[], selected=null, editing=null, delArmed=false, canWrite=false, publicView=false, sb=null, session=null, collapsed={}, focusId=null, dupAsked="", needPw=false, LINK=(location.hash.match(/type=(invite|recovery)/)||[])[1]||"", LINKERR=/error_code=otp_expired|error=access_denied/.test(location.hash);
   var $=function(id){return document.getElementById(id)};
   function migrate(){people.forEach(function(p){if(!p.partners){p.partners=p.partner?[p.partner]:[];delete p.partner}})}
   function persist(){}
@@ -769,7 +771,7 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
     var a=$("np1").value,b=$("np2").value,e=$("nperr");
     if(a.length<8){e.textContent="Use at least 8 characters.";return}
     if(a!==b){e.textContent="The two passwords don’t match.";return}
-    var r=await sb.auth.updateUser({password:a});
+    var r=await sb.auth.updateUser({password:a,data:{pw_set:true}});
     if(r.error){e.textContent="Couldn’t save that password: "+r.error.message;return}
     e.textContent="";$("np1").value="";$("np2").value="";needPw=false;LINK="";
     var s2=await sb.auth.getSession();session=s2.data.session;
@@ -959,11 +961,11 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
     $("invitebar").hidden=!canWrite;
     $("histBtn").hidden=!canWrite;
   }
-  function show(w){$("login").hidden=w!=="login";$("setpw").hidden=w!=="setpw";$("app").hidden=w!=="app";$("out").hidden=w!=="app";$("jump").hidden=w!=="app"||!canWrite}
-  async function fetchAll(){
+  function show(w){$("login").hidden=w!=="login";$("setpw").hidden=w!=="setpw";$("app").hidden=w!=="app";$("out").hidden=w!=="app"||publicView;$("signin").hidden=w!=="app"||!publicView;$("jump").hidden=w!=="app"||!canWrite}
+  async function fetchAll(tbl){
     var all=[],from=0,step=1000;
     while(true){
-      var r=await sb.from("people").select("*").range(from,from+step-1);
+      var r=await sb.from(tbl||"people").select("*").range(from,from+step-1);
       if(r.error)throw r.error;
       all=all.concat(r.data);
       if(r.data.length<step)break;
@@ -971,20 +973,31 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
     }
     return all;
   }
+  function mustSetPw(sess){var u=sess&&sess.user;return !!(u&&u.invited_at&&!(u.user_metadata&&u.user_metadata.pw_set))}
   async function enter(){
+    if(mustSetPw(session)){needPw=true;show("setpw");return}
     var m=await sb.from("members").select("role").eq("user_id",session.user.id).maybeSingle();
     if(m.error||!m.data){show("login");$("lerr").textContent="You’re signed in, but the tree owner hasn’t given this account access yet.";return}
-    canWrite=m.data.role==="editor";
+    canWrite=m.data.role==="editor";publicView=false;
     try{people=await fetchAll();migrate()}catch(e){setNote("Couldn’t load the tree. Check your connection and refresh.")}
     show("app");resetForm();render();$("tree").style.zoom=zoomLevel;centerTree();showBackup();
   }
+  async function loadPublic(){
+    try{people=await fetchAll("public_people");migrate()}catch(e){show("login");return}
+    publicView=true;canWrite=false;selected=null;focusId=null;
+    show("app");resetForm();render();$("tree").style.zoom=zoomLevel;centerTree();
+  }
+  $("signin").onclick=function(){show("login")};
+  $("backTree").onclick=function(){if(publicView)show("app");else loadPublic()};
   async function start(){
     if(!window.supabase||!window.SUPABASE_URL||window.SUPABASE_URL.indexOf("YOUR")>-1){show("login");$("lerr").textContent="Add your Supabase details to config.js first.";return}
     sb=supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY);
     sb.auth.onAuthStateChange(function(ev){if(ev==="PASSWORD_RECOVERY"){needPw=true;show("setpw")}});
     var s=await sb.auth.getSession();session=s.data.session;
-    if(session&&(LINK||needPw)){needPw=true;show("setpw");try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
-    else if(session)enter();else show("login");
+    if(session&&(LINK||needPw||mustSetPw(session))){needPw=true;show("setpw");try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
+    else if(session)enter();
+    else if(LINKERR){show("login");$("lerr").textContent="That link has expired or was already used. Type your email below and press Forgot your password to get a fresh one."}
+    else loadPublic();
   }
   $("lbtn").onclick=async function(){
     if(!sb)return;
@@ -993,7 +1006,7 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
     $("lerr").textContent="";session=r.data.session;$("pw").value="";enter();
   };
   $("pw").addEventListener("keydown",function(e){if(e.key==="Enter")$("lbtn").click()});
-  $("out").onclick=async function(){await sb.auth.signOut();session=null;people=[];canWrite=false;selected=null;show("login")};
+  $("out").onclick=async function(){await sb.auth.signOut();session=null;people=[];canWrite=false;selected=null;await loadPublic()};
 })();
 </script>
 </body>
