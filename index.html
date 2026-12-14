@@ -53,16 +53,17 @@ button.danger{color:var(--danger);border-color:var(--danger);background:transpar
 .layout{display:block}
 .treewrap{max-width:1700px;margin:0 auto;padding:20px 24px 56px}
 .side{position:fixed;top:0;right:0;bottom:0;z-index:30;width:380px;max-width:100%;overflow:auto;padding:24px;background:var(--surface);border-left:1px solid var(--line2);box-shadow:-14px 0 30px rgba(10,20,40,.10);transform:translateX(100%);visibility:hidden;transition:transform .2s ease,visibility 0s linear .2s}
-body.hasdetail .side,body.formmode .side,body.relmode .side,body.histmode .side,body.kidsmode .side{transform:none;visibility:visible;transition:transform .2s ease,visibility 0s}
-body.hasdetail,body.formmode,body.relmode,body.histmode,body.kidsmode{padding-right:380px}
+body.hasdetail .side,body.formmode .side,body.relmode .side,body.histmode .side,body.kidsmode .side,body.ordermode .side{transform:none;visibility:visible;transition:transform .2s ease,visibility 0s}
+body.hasdetail,body.formmode,body.relmode,body.histmode,body.kidsmode,body.ordermode{padding-right:380px}
 .panel{margin:0}
 .panel h2{margin:0 0 4px;font:600 21px/1.25 Literata,Georgia,serif}
-#formpanel,#relpanel,#histpanel,#kidspanel{display:none}
+#formpanel,#relpanel,#histpanel,#kidspanel,#orderpanel{display:none}
 body.kidsmode #kidspanel{display:block}
+body.ordermode #orderpanel{display:block}
 body.formmode #formpanel{display:block}
 body.relmode #relpanel{display:block}
 body.histmode #histpanel{display:block}
-body.formmode #detail,body.relmode #detail,body.histmode #detail,body.kidsmode #detail{display:none}
+body.formmode #detail,body.relmode #detail,body.histmode #detail,body.kidsmode #detail,body.ordermode #detail{display:none}
 .name{margin:0;font:600 22px/1.25 Literata,Georgia,serif}
 #detail p{margin:6px 0 0;color:var(--muted)}
 #detail p.name{color:var(--ink);margin:0}
@@ -101,6 +102,9 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
 .relout{margin-top:16px}
 .relout p{margin:0 0 8px}
 .relout ol{margin:8px 0 0;padding-left:20px;color:var(--muted)}
+.orderrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.orderrow button{min-height:38px;min-width:38px;padding:0}
+.orderrow .ordname{flex:1}
 .hitem{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
 .hitem small{display:block;color:var(--muted)}
 .hitem button{flex:none;min-height:34px;padding:0 12px}
@@ -141,7 +145,7 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
 @media (max-width:860px){.hbadge{height:28px;top:23px;padding:0 10px}.otog{width:44px;height:44px;min-width:44px;min-height:44px}.ospace{width:44px}.oname{min-height:44px;padding:8px 6px}}
 @media print{
   header,.toolbar,.legend,.backup,.impbox,.side,.note,.fold,.hbadge,#focusBar button,#login,#setpw{display:none!important}
-  body,body.hasdetail,body.formmode,body.relmode,body.histmode,body.kidsmode{background:#fff!important;padding:0!important}
+  body,body.hasdetail,body.formmode,body.relmode,body.histmode,body.kidsmode,body.ordermode{background:#fff!important;padding:0!important}
   .treewrap{padding:0;max-width:none}
   .scroller,.scroller.map{overflow:visible!important;max-height:none!important;border:0!important}
   .tree{zoom:.7!important}
@@ -154,7 +158,7 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
   header p:not(#count){grid-column:1;grid-row:auto;margin-top:12px}
   header p:not(#count) button{flex:1}
   .treewrap{padding:14px 14px 40px}
-  body.hasdetail,body.formmode,body.relmode,body.histmode,body.kidsmode{padding-right:0}
+  body.hasdetail,body.formmode,body.relmode,body.histmode,body.kidsmode,body.ordermode{padding-right:0}
   body.hasdetail{padding-bottom:48vh}
   button,input,select{min-height:46px}
   .chk input,.checks input{width:22px;height:22px;min-height:0}
@@ -232,6 +236,7 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
         <button type="button" id="bChild">Add child</button>
         <button type="button" id="bPartner">Add partner</button>
         <button type="button" id="bKids">Add several children</button>
+        <button type="button" id="bOrder">Arrange children</button>
         <button type="button" class="danger" id="bDel">Delete</button>
         <button type="button" id="bBranch">Show only this branch</button>
         <button type="button" id="bPrint">Print this branch</button>
@@ -239,9 +244,15 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
         <button type="button" id="bClose">Close</button>
       </div>
     </section>
+    <section class="panel" id="orderpanel">
+      <h2 id="orderFor">Arrange children</h2>
+      <p class="lede">Put the eldest at the top and the youngest at the bottom, using the arrows. No birth dates are needed.</p>
+      <div id="orderList"></div>
+      <div class="btns"><button type="button" class="primary" id="orderSave">Save order</button><button type="button" id="orderReset">Use birth years instead</button><button type="button" id="orderClose">Cancel</button></div>
+    </section>
     <section class="panel" id="kidspanel">
       <h2 id="kidsFor">Add children</h2>
-      <p class="lede">One child per line: name, birth year, death year. The years are optional, and the death year stays empty for living children.</p>
+      <p class="lede">One child per line: name, birth year, death year. The years are optional, and the death year stays empty for living children. Type the eldest first and they are kept in that order.</p>
       <label for="kidsOther">Other parent</label><select id="kidsOther"></select>
       <label for="kidsText">Children</label><textarea id="kidsText" rows="8" placeholder="Maria Santos, 1962&#10;Jose Santos, 1965&#10;Ana Santos, 1968, 1999"></textarea>
       <p class="err" id="kidsErr" role="alert"></p>
@@ -281,7 +292,7 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
       <button type="button" id="bkCsv">Download spreadsheet</button>
     </div>
     <div class="backup second" id="importbar" hidden>
-      <span>Add many people at once from a spreadsheet, or restore a backup file. Columns: name, born, died, parent1, parent2, partners. Optional: aka, birthplace, notes.</span>
+      <span>Add many people at once from a spreadsheet, or restore a backup file. Columns: name, born, died, parent1, parent2, partners. Optional: aka, birthplace, notes, order (1 is the eldest).</span>
       <button type="button" id="impTpl">Download template</button>
       <button type="button" id="impBtn">Import file</button>
       <input type="file" id="impFile" accept=".csv,.json,text/csv,application/json" hidden>
@@ -308,7 +319,11 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
   var $=function(id){return document.getElementById(id)};
   function migrate(){people.forEach(function(p){if(!p.partners){p.partners=p.partner?[p.partner]:[];delete p.partner}})}
   function persist(){}
-  function full(p){return {id:p.id,name:p.name,born:p.born||"",died:p.died||"",living:p.living!==false,parents:p.parents||[],partners:p.partners||[],aka:p.aka||"",birthplace:p.birthplace||"",notes:p.notes||"",born_about:!!p.born_about,died_about:!!p.died_about}}
+  function full(p){
+    var o={id:p.id,name:p.name,born:p.born||"",died:p.died||"",living:p.living!==false,parents:p.parents||[],partners:p.partners||[],aka:p.aka||"",birthplace:p.birthplace||"",notes:p.notes||"",born_about:!!p.born_about,died_about:!!p.died_about};
+    if(p.birth_order!==undefined)o.birth_order=p.birth_order;
+    return o;
+  }
   async function commit(changed,removed){
     if(!sb)return;
     var rows=(changed||[]).map(function(id){return byId(id)}).filter(Boolean).map(full);
@@ -384,10 +399,7 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
     mates.forEach(function(m){if(!hasParents(m))visited.add(m.id)});
     var ids=[p.id].concat(mates.map(function(m){return m.id}));
     var kids=childrenOf(ids).filter(function(c){return !visited.has(c.id)&&c.id!==p.id});
-    kids.sort(function(a,b){
-      var ka=(a.parents||[]).join("-"),kb=(b.parents||[]).join("-");
-      return ka<kb?-1:ka>kb?1:kidSort(a,b);
-    });
+    kids.sort(kidGroupSort);
     var n={p:p,depth:depth,mates:mates,kids:[],desc:0,folded:false,uh:(1+mates.length)*HH+mates.length*SPG};
     var isCol=!forceOpen&&(collapsed[p.id]===undefined?depth>=DEF_DEPTH:collapsed[p.id]);
     if(kids.length&&isCol){n.folded=true;n.desc=countHidden(kids)}
@@ -536,10 +548,10 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
     markBackup();
   }
   function backupCsv(){
-    var rows=[["id","name","born","died","living","parent1_id","parent1_name","parent2_id","parent2_name","partner_ids","partner_names","aka","birthplace","notes"]];
+    var rows=[["id","name","born","died","living","parent1_id","parent1_name","parent2_id","parent2_name","partner_ids","partner_names","aka","birthplace","notes","birth_order"]];
     people.forEach(function(p){
       var par=p.parents||[],pt=p.partners||[];
-      rows.push([p.id,p.name,p.born,p.died,isLiving(p)?"yes":"no",par[0]||"",nameOf(par[0]),par[1]||"",nameOf(par[1]),pt.join(" "),pt.map(nameOf).join("; "),p.aka||"",p.birthplace||"",p.notes||""]);
+      rows.push([p.id,p.name,p.born,p.died,isLiving(p)?"yes":"no",par[0]||"",nameOf(par[0]),par[1]||"",nameOf(par[1]),pt.join(" "),pt.map(nameOf).join("; "),p.aka||"",p.birthplace||"",p.notes||"",p.birth_order==null?"":p.birth_order]);
     });
     dl("family-tree-"+stamp()+".csv","\uFEFF"+rows.map(function(r){return r.map(csvCell).join(",")}).join("\r\n"),"text/csv;charset=utf-8");
     markBackup();
@@ -571,7 +583,7 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
   }
   var HDR={name:["name","fullname"],born:["born","birth","birthyear","b"],died:["died","death","deathyear","d"],living:["living","alive"],id:["id"],
     p1:["parent1","parent","father","parent1name"],p2:["parent2","otherparent","mother","parent2name"],partners:["partners","partner","spouse","spouses","partnernames"],
-    p1id:["parent1id"],p2id:["parent2id"],pids:["partnerids"],aka:["aka","alsoknownas","nickname","maidenname"],place:["birthplace","placeofbirth"],notes:["notes"]};
+    p1id:["parent1id"],p2id:["parent2id"],pids:["partnerids"],aka:["aka","alsoknownas","nickname","maidenname"],place:["birthplace","placeofbirth"],notes:["notes"],ord:["order","birthorder","siblingorder"]};
   function mapHeaders(h){
     var out={};
     h.forEach(function(x,i){
@@ -617,7 +629,7 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
       var born=yr(get(r,"born")),died=yr(get(r,"died")),lv=get(r,"living").toLowerCase();
       var rec={line:line,name:name,born:born,died:died,living:!died&&["no","n","false","0","deceased"].indexOf(lv)<0,
         refs:{p1:get(r,"p1"),p2:get(r,"p2"),partners:get(r,"partners"),p1id:get(r,"p1id"),p2id:get(r,"p2id"),pids:get(r,"pids")},
-        extra:{aka:get(r,"aka"),birthplace:get(r,"place"),notes:get(r,"notes"),has:{aka:H.aka!=null,birthplace:H.place!=null,notes:H.notes!=null}}};
+        extra:{ord:parseInt(get(r,"ord"),10),aka:get(r,"aka"),birthplace:get(r,"place"),notes:get(r,"notes"),has:{aka:H.aka!=null,birthplace:H.place!=null,notes:H.notes!=null}}};
       var id=get(r,"id"),key=name.toLowerCase()+"|"+born;
       if(id&&byId[id]){rec.id=id;rec.mode="update"}
       else if(!id&&byKey[key]){dups++;return}
@@ -642,6 +654,7 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
       var base=r.mode==="update"?JSON.parse(JSON.stringify(byId[r.id])):{};
       fresh[r.id]=Object.assign(base,{id:r.id,name:r.name,born:r.born,died:r.died,living:r.living,parents:r.parents,partners:r.partners.slice()});
       ["aka","birthplace","notes"].forEach(function(k){if(r.extra.has[k])fresh[r.id][k]=r.extra[k].slice(0,k==="notes"?2000:120)});
+      if(r.extra.ord>0)fresh[r.id].birth_order=r.extra.ord;
       r.mode==="new"?nNew++:nUpd++;
     });
     Object.keys(fresh).forEach(function(id){
@@ -666,7 +679,9 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
       if(!p||typeof p.id!=="string"||!p.id||typeof p.name!=="string"||!p.name.trim()||p.name.length>120||seen[p.id]){prob.push("Entry "+(i+1)+": missing or invalid id or name, skipped.");return}
       seen[p.id]=true;
       var died=yr(p.died),clean=function(a){return uniq((Array.isArray(a)?a:[]).filter(function(x){return typeof x==="string"&&ids[x]&&x!==p.id}))};
-      rows.push({id:p.id,name:p.name.trim(),born:yr(p.born),died:died,living:died?false:p.living!==false,parents:clean(p.parents).slice(0,2),partners:clean(p.partners),aka:str(p.aka,120),birthplace:str(p.birthplace,120),notes:str(p.notes,2000),born_about:!!p.born_about,died_about:!!p.died_about});
+      var row={id:p.id,name:p.name.trim(),born:yr(p.born),died:died,living:died?false:p.living!==false,parents:clean(p.parents).slice(0,2),partners:clean(p.partners),aka:str(p.aka,120),birthplace:str(p.birthplace,120),notes:str(p.notes,2000),born_about:!!p.born_about,died_about:!!p.died_about};
+      if(typeof p.birth_order==="number")row.birth_order=p.birth_order;
+      rows.push(row);
       have[p.id]?nOver++:nNew++;
     });
     return {rows:rows,count:rows.length,prob:prob,summary:"Backup file with "+rows.length+" people: "+nNew+" new, "+nOver+" already in the tree and will be overwritten with the backup’s version."};
@@ -720,7 +735,7 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
   $("impGo").onclick=runImport;
   $("impNo").onclick=closeImport;
   /* ---------- helpers: modes and focus ---------- */
-  function closeModes(){["formmode","relmode","histmode","kidsmode"].forEach(function(c){document.body.classList.remove(c)})}
+  function closeModes(){["formmode","relmode","histmode","kidsmode","ordermode"].forEach(function(c){document.body.classList.remove(c)})}
   function openMode(c){closeModes();document.body.classList.add(c);document.querySelector(".side").scrollTop=0}
   function syncFocusBar(){
     var p=focusId&&byId(focusId);
@@ -920,8 +935,10 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
     if(!plan.lines){err.textContent="Type one child per line, like: Maria Santos, 1962";return}
     if(plan.lines>200){err.textContent="Add up to 200 children at a time.";return}
     if(!plan.made.length){err.textContent="Nothing new to add. "+plan.skipped.join("; ");return}
-    plan.made.forEach(function(m){people.push(m)});
-    commit(plan.made.map(function(m){return m.id}));
+    var sib=childrenOf([p.id]).filter(function(c){return c.id!==p.id}).sort(kidGroupSort),base=0,touched=[];
+    sib.forEach(function(c){c.birth_order=++base;touched.push(c.id)});
+    plan.made.forEach(function(m){m.birth_order=++base;people.push(m);touched.push(m.id)});
+    commit(touched);
     collapsed[p.id]=false;oOpen[p.id]=true;
     closeModes();render();
     setNote("Added "+plan.made.length+(plan.made.length===1?" child":" children")+" of "+p.name+(plan.skipped.length?". Skipped: "+plan.skipped.join("; "):"")+".");
@@ -929,7 +946,18 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
   $("bKids").onclick=openKids;$("kidsGo").onclick=addKids;$("kidsClose").onclick=closeModes;
 
   /* ---------- outline view ---------- */
-  function kidSort(a,b){return (+a.born||9999)-(+b.born||9999)}
+  function kidSort(a,b){
+    var ha=a.birth_order!=null&&a.birth_order!=="",hb=b.birth_order!=null&&b.birth_order!=="";
+    if(ha&&hb&&a.birth_order!==b.birth_order)return a.birth_order-b.birth_order;
+    if(ha!==hb)return ha?-1:1;
+    var d=(+a.born||9999)-(+b.born||9999);
+    if(d)return d;
+    return a.name<b.name?-1:a.name>b.name?1:0;
+  }
+  function kidGroupSort(a,b){
+    var ka=(a.parents||[]).join("-"),kb=(b.parents||[]).join("-");
+    return ka<kb?-1:ka>kb?1:kidSort(a,b);
+  }
   function descendantCount(ids,seen){
     var n=0;
     childrenOf(ids).forEach(function(c){
@@ -1023,6 +1051,52 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
     render();
   };
   window.addEventListener("afterprint",function(){if(forceOpen){forceOpen=false;render()}});
+  /* ---------- sibling order ---------- */
+  var orderIds=[];
+  function mkBtn(txt,label){var b=document.createElement("button");b.type="button";b.textContent=txt;b.setAttribute("aria-label",label);return b}
+  function drawOrder(){
+    var box=$("orderList");box.textContent="";
+    var p=selected&&byId(selected),multi=p&&(p.partners||[]).length>1;
+    orderIds.forEach(function(id,i){
+      var k=byId(id),row=document.createElement("div");row.className="orderrow";
+      var up=mkBtn("▲","Move "+k.name+" up, older"),dn=mkBtn("▼","Move "+k.name+" down, younger");
+      up.disabled=i===0;dn.disabled=i===orderIds.length-1;
+      up.onclick=function(){swapOrder(i,i-1)};dn.onclick=function(){swapOrder(i,i+1)};
+      var label=document.createElement("span");label.className="ordname";
+      var other=multi?(k.parents||[]).filter(function(x){return x!==p.id}).map(function(x){var o=byId(x);return o?o.name:""}).filter(Boolean).join(" & "):"";
+      label.textContent=(i+1)+". "+k.name+(years(k)?" ("+years(k)+")":"")+(other?" with "+other:"");
+      row.appendChild(up);row.appendChild(dn);row.appendChild(label);box.appendChild(row);
+    });
+  }
+  function swapOrder(i,j){
+    if(j<0||j>=orderIds.length)return;
+    var t=orderIds[i];orderIds[i]=orderIds[j];orderIds[j]=t;drawOrder();
+  }
+  function openOrder(){
+    var p=selected&&byId(selected);if(!p||!canWrite)return;
+    var ids=[p.id].concat((p.partners||[]).filter(function(x){return byId(x)}));
+    var kids=childrenOf(ids).filter(function(c){return c.id!==p.id}).sort(kidGroupSort);
+    if(kids.length<2){setNote(p.name+" has fewer than two children, so there is nothing to arrange.");return}
+    setNote("");
+    orderIds=kids.map(function(k){return k.id});
+    $("orderFor").textContent="Arrange the children of "+p.name;
+    drawOrder();openMode("ordermode");
+  }
+  function saveOrder(){
+    orderIds.forEach(function(id,i){var k=byId(id);if(k)k.birth_order=i+1});
+    commit(orderIds.slice());
+    var n=orderIds.length;
+    closeModes();render();
+    setNote("Saved the order of "+n+" children.");
+  }
+  function resetOrder(){
+    orderIds.forEach(function(id){var k=byId(id);if(k)k.birth_order=null});
+    commit(orderIds.slice());
+    closeModes();render();
+    setNote("Those children are ordered by birth year again.");
+  }
+  $("bOrder").onclick=openOrder;$("orderSave").onclick=saveOrder;$("orderReset").onclick=resetOrder;$("orderClose").onclick=closeModes;
+  /* ---------- end sibling order ---------- */
   var zoomLevel=window.innerWidth<=860?0.85:1;
   function applyZoom(next){
     var sc=document.querySelector(".scroller"),t=$("tree");
@@ -1213,7 +1287,7 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
   resetForm();applyView();render();start();
   function applyMode(){
     $("f").parentNode.hidden=!canWrite;
-    ["bEdit","bChild","bPartner","bKids","bDel"].forEach(function(i){$(i).hidden=!canWrite});
+    ["bEdit","bChild","bPartner","bKids","bOrder","bDel"].forEach(function(i){$(i).hidden=!canWrite});
     $("backup").hidden=!canWrite;
     $("importbar").hidden=!canWrite;
     $("invitebar").hidden=!canWrite;
