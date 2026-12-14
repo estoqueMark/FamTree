@@ -11,14 +11,14 @@
 <style>
 :root{
   --bg:#F7F8F6;--surface:#FFFFFF;--ink:#17202A;--muted:#566170;--line:#DDE0E4;--line2:#BFC5CD;--conn:#8E98A6;
-  --accent:#2D4A8A;--accent-ink:#FFFFFF;--gone:#9AA2AE;--danger:#A8283A;--field:#FFFFFF;--sel-bg:#EAF0FB;
+  --accent:#2D4A8A;--accent-ink:#FFFFFF;--gone:#9AA2AE;--danger:#A8283A;--field:#FFFFFF;--sel-bg:#EAF0FB;--hatch:rgba(23,32,42,.09);
   color-scheme:light;
   box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){--bg:#12161C;--surface:#1A2029;--ink:#E9EDF2;--muted:#9BA5B3;--line:#2A323E;--line2:#3C4756;--conn:#5A6678;--accent:#86A9EE;--accent-ink:#0C1424;--gone:#566172;--danger:#F28B9B;--field:#141A22;--sel-bg:#202B40;color-scheme:dark}
+  :root:not([data-theme="light"]){--bg:#12161C;--surface:#1A2029;--ink:#E9EDF2;--muted:#9BA5B3;--line:#2A323E;--line2:#3C4756;--conn:#5A6678;--accent:#86A9EE;--accent-ink:#0C1424;--gone:#566172;--danger:#F28B9B;--field:#141A22;--sel-bg:#202B40;--hatch:rgba(233,237,242,.10);color-scheme:dark}
 }
-:root[data-theme="dark"]{--bg:#12161C;--surface:#1A2029;--ink:#E9EDF2;--muted:#9BA5B3;--line:#2A323E;--line2:#3C4756;--conn:#5A6678;--accent:#86A9EE;--accent-ink:#0C1424;--gone:#566172;--danger:#F28B9B;--field:#141A22;--sel-bg:#202B40;color-scheme:dark}
+:root[data-theme="dark"]{--bg:#12161C;--surface:#1A2029;--ink:#E9EDF2;--muted:#9BA5B3;--line:#2A323E;--line2:#3C4756;--conn:#5A6678;--accent:#86A9EE;--accent-ink:#0C1424;--gone:#566172;--danger:#F28B9B;--field:#141A22;--sel-bg:#202B40;--hatch:rgba(233,237,242,.10);color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -72,6 +72,8 @@ body.formmode #detail,body.relmode #detail,body.histmode #detail,body.kidsmode #
 
 /* the tree */
 .legend{display:flex;gap:22px;flex-wrap:wrap;margin:0 0 6px;font-size:14px;color:var(--muted)}
+.sw{display:inline-block;width:26px;height:14px;border:1px solid var(--line2);border-left:4px solid var(--accent);border-radius:3px;background:var(--bg)}
+.sw.dead{border-style:dashed;border-left-style:solid;background:repeating-linear-gradient(135deg,var(--hatch) 0 4px,transparent 4px 8px),var(--bg)}
 .legend span{display:inline-flex;align-items:center;gap:8px}
 .scroller{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;min-height:360px;padding:8px 0 28px}
 .tree{min-width:max-content;padding:20px 8px 16px;margin:0 auto;display:table}
@@ -112,6 +114,9 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
 .hcard{position:absolute;width:220px;height:62px}
 .hmain{display:block;width:100%;height:100%;min-height:0;padding:7px 12px 6px 12px;text-align:left;background:var(--bg);color:var(--ink);border:1px solid var(--line2);border-left:4px solid var(--b);border-radius:6px;font-weight:400}
 .hmain:hover{border-color:var(--line2);box-shadow:0 0 0 1px var(--b)}
+.hcard.gone .hmain{border-style:dashed;border-left-style:solid;background:repeating-linear-gradient(135deg,var(--hatch) 0 5px,transparent 5px 10px),var(--bg)}
+.hcard.gone .hn,.hcard.gone .hy,.hcard.gone .hm{color:var(--muted)}
+.hcard.gone .hn::before{content:"† ";font-weight:400}
 .hmain[aria-pressed="true"]{background:var(--sel-bg);box-shadow:0 0 0 2px var(--b)}
 .hn{display:block;font:600 15px/1.3 Literata,Georgia,serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hy,.hm{display:block;font-size:12.5px;line-height:1.35;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -129,6 +134,7 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
 .oname:hover{border:0;text-decoration:underline}
 .oname[aria-pressed="true"]{background:var(--sel-bg);box-shadow:0 0 0 2px var(--accent);border-radius:3px}
 .oname.gone{color:var(--muted)}
+.oname.gone::before{content:"† ";font-weight:400}
 .oyrs,.omate,.onote,.ocount{font-size:14px;color:var(--muted)}
 .ocount{margin-left:6px}
 @media (max-width:860px){.hbadge{height:28px;top:23px;padding:0 10px}.otog{width:44px;height:44px;min-width:44px;min-height:44px}.oname{min-height:44px;padding:8px 6px}}
@@ -266,7 +272,7 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
       <span class="zoom"><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zin" aria-label="Zoom in">+</button></span>
     </div>
     <p class="focusbar" id="focusBar" hidden><span id="focusTxt"></span> <button type="button" id="focusOff">Show the whole tree</button></p>
-    <p class="legend"><span>Each colour is one branch of the family, starting from the founders’ children. Click the number on a card to open or close that branch.</span></p>
+    <p class="legend"><span><i class="sw"></i>Living</span><span><i class="sw dead"></i>† Deceased</span><span>Each colour is one branch of the family. Click the number on a card to open or close that branch.</span></p>
     <div class="scroller"><div class="tree" id="tree"></div></div>
     <div class="backup" id="backup" hidden>
       <span id="bkNote"></span>
@@ -305,15 +311,15 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
   async function commit(changed,removed){
     if(!sb)return;
     var rows=(changed||[]).map(function(id){return byId(id)}).filter(Boolean).map(full);
-    if(rows.length){var r=await sb.from("people").upsert(rows);if(r.error)fail()}
-    if(removed&&removed.length){var d=await sb.from("people").delete().in("id",removed);if(d.error)fail()}
+    if(rows.length){var r=await sb.from("people").upsert(rows);if(r.error)fail(r.error)}
+    if(removed&&removed.length){var d=await sb.from("people").delete().in("id",removed);if(d.error)fail(d.error)}
   }
   function setNote(text,label,fn){
     var n=$("note");if(!text){n.hidden=true;return}
     n.hidden=false;$("noteText").textContent=text;
     var b=$("noteBtn");b.hidden=!label;if(label){b.textContent=label;b.onclick=fn}
   }
-  function fail(){setNote("That change couldn’t be saved. You may have view-only access, or the connection dropped.")}
+  function fail(e){setNote("That change couldn’t be saved."+(e&&e.message?" Details: "+e.message:"")+" If this keeps happening, check that you are signed in as an editor and tell whoever looks after the site.")}
   var idIdx=null,kidIdx=null,branchIdx={};
   function buildIndex(){
     idIdx={};kidIdx={};
@@ -404,6 +410,7 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
       var b=document.createElement("button");b.type="button";b.className="hbadge";
       b.textContent=(n.folded?"▸ ":"▾ ")+n.desc;
       b.setAttribute("aria-expanded",String(!n.folded));
+      b.title=n.desc+(n.desc===1?" descendant":" descendants")+", not counting spouses";
       b.setAttribute("aria-label",(n.folded?"Show ":"Hide ")+n.desc+" descendants of "+p.name);
       b.onclick=function(){collapsed[p.id]=!n.folded;render()};
       box.appendChild(b);
@@ -1157,7 +1164,8 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
   function render(){
     buildIndex();applyMode();renderTree();renderDetail();fillNames();syncFocusBar();
     var n=people.length;
-    $("count").textContent=n?n+(n===1?" person":" people")+" in the tree, "+people.filter(isLiving).length+" living. Select a card for details.":"No one added yet.";
+    var married=people.filter(function(p){return !hasParents(p)&&(p.partners||[]).some(function(id){var m=byId(id);return m&&hasParents(m)})}).length;
+    $("count").textContent=n?n+(n===1?" person":" people")+" in the tree, "+people.filter(isLiving).length+" living"+(married?" ("+married+" married in and are shown beside their spouse)":"")+". Select a card for details.":"No one added yet.";
     if(document.body.classList.contains("formmode")){
       var keep={p1:$("p1").value,p2:$("p2").value};
       fillSelects();
