@@ -135,9 +135,10 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
 .oname[aria-pressed="true"]{background:var(--sel-bg);box-shadow:0 0 0 2px var(--accent);border-radius:3px}
 .oname.gone{color:var(--muted)}
 .oname.gone::before{content:"† ";font-weight:400}
+.ospace{display:inline-block;width:32px;flex:none}
 .oyrs,.omate,.onote,.ocount{font-size:14px;color:var(--muted)}
 .ocount{margin-left:6px}
-@media (max-width:860px){.hbadge{height:28px;top:23px;padding:0 10px}.otog{width:44px;height:44px;min-width:44px;min-height:44px}.oname{min-height:44px;padding:8px 6px}}
+@media (max-width:860px){.hbadge{height:28px;top:23px;padding:0 10px}.otog{width:44px;height:44px;min-width:44px;min-height:44px}.ospace{width:44px}.oname{min-height:44px;padding:8px 6px}}
 @media print{
   header,.toolbar,.legend,.backup,.impbox,.side,.note,.fold,.hbadge,#focusBar button,#login,#setpw{display:none!important}
   body,body.hasdetail,body.formmode,body.relmode,body.histmode,body.kidsmode{background:#fff!important;padding:0!important}
@@ -354,7 +355,7 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
   /* ---------- tree ---------- */
   var visited;
   /* ---------- horizontal tree ---------- */
-  var visited,rootY=0,HW=220,HH=62,HGX=56,HGY=10;
+  var visited,rootY=0,HW=220,HH=62,HGX=68,HGY=12,SPG=6,BR=12;
   var HUES=[160,215,275,335,28,82,190,358,48,250,130,305];
   function hasParents(p){return parentsOf(p).length>0}
   function branchColor(p){
@@ -387,23 +388,25 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
       var ka=(a.parents||[]).join("-"),kb=(b.parents||[]).join("-");
       return ka<kb?-1:ka>kb?1:kidSort(a,b);
     });
-    var n={p:p,depth:depth,mates:mates,kids:[],desc:0,folded:false};
+    var n={p:p,depth:depth,mates:mates,kids:[],desc:0,folded:false,uh:(1+mates.length)*HH+mates.length*SPG};
     var isCol=!forceOpen&&(collapsed[p.id]===undefined?depth>=DEF_DEPTH:collapsed[p.id]);
     if(kids.length&&isCol){n.folded=true;n.desc=countHidden(kids)}
     else kids.forEach(function(c){var k=buildH(c,depth+1);if(k){n.kids.push(k);n.desc+=1+k.desc}});
     return n;
   }
-  function hCard(n){
-    var p=n.p,box=document.createElement("div"),has=n.kids.length>0||n.folded;
-    box.className="hcard "+(isLiving(p)?"live":"gone")+(has?" hasb":"");
-    box.setAttribute("style","left:"+n.x+"px;top:"+n.y+"px;--b:"+branchColor(p));
+  function hCard(n,spouseOf){
+    var p=n.p,isSp=!!spouseOf,has=!isSp&&(n.kids.length>0||n.folded);
+    var box=document.createElement("div");
+    box.className="hcard "+(isLiving(p)?"live":"gone")+(has?" hasb":"")+(isSp?" sp":"");
+    box.setAttribute("style","left:"+n.x+"px;top:"+n.y+"px;--b:"+branchColor(isSp&&!hasParents(p)?spouseOf:p));
     box.setAttribute("data-id",p.id);
     var main=document.createElement("button");main.type="button";main.className="hmain";
     main.setAttribute("aria-pressed",String(selected===p.id));
-    main.title=p.name+(n.mates.length?", married to "+n.mates.map(function(m){return m.name}).join(" and "):"");
+    var others=isSp?[spouseOf]:(n.mates||[]);
+    main.title=p.name+(others.length?", married to "+others.map(function(m){return m.name}).join(" and "):"")+(isSp&&hasParents(p)?". Also appears in their own family line.":"");
     var nm=document.createElement("span");nm.className="hn";nm.textContent=p.name;main.appendChild(nm);
     var y=document.createElement("span");y.className="hy";y.textContent=years(p)||(isLiving(p)?"Living":"Years unknown");main.appendChild(y);
-    if(n.mates.length){var mm=document.createElement("span");mm.className="hm";mm.textContent="m. "+n.mates.map(function(m){return m.name}).join(", ");main.appendChild(mm)}
+    if(others.length){var mm=document.createElement("span");mm.className="hm";mm.textContent="m. "+others.map(function(m){return m.name}).join(", ");main.appendChild(mm)}
     main.onclick=function(){selected=(selected===p.id?null:p.id);delArmed=false;closeModes();render();if(selected)focusCard(selected)};
     box.appendChild(main);
     if(has){
@@ -428,29 +431,53 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
     var trees=[];
     roots.forEach(function(r){var n=buildH(r,0);if(n)trees.push(n)});
     if(!fp)people.forEach(function(p){var n=buildH(p,0);if(n)trees.push(n)});
-    var next=0,maxDepth=0,nodes=[],links=[];
+    var cursor=0,maxDepth=0;
+    function shift(n,d){n.y+=d;n.kids.forEach(function(k){shift(k,d)})}
     function place(n){
-      n.x=n.depth*(HW+HGX);if(n.depth>maxDepth)maxDepth=n.depth;nodes.push(n);
-      if(!n.kids.length){n.y=next*(HH+HGY);next++;return}
-      n.kids.forEach(function(k){place(k);links.push([n,k])});
-      n.y=(n.kids[0].y+n.kids[n.kids.length-1].y)/2;
+      n.x=n.depth*(HW+HGX);if(n.depth>maxDepth)maxDepth=n.depth;
+      if(!n.kids.length){n.y=cursor;cursor+=n.uh+HGY;return}
+      var start=cursor;
+      n.kids.forEach(place);
+      var mid=(n.kids[0].y+n.kids[n.kids.length-1].y+HH)/2,top=mid-n.uh/2;
+      if(top<start){var d=start-top;n.kids.forEach(function(k){shift(k,d)});top=start;cursor+=d}
+      n.y=top;
+      cursor=Math.max(cursor,top+n.uh+HGY);
     }
-    trees.forEach(function(n){place(n);next+=0.5});
+    trees.forEach(function(n){place(n);cursor+=HGY*3});
     rootY=trees.length?trees[0].y:0;
-    var width=(maxDepth+1)*(HW+HGX)-HGX,height=Math.max(1,next)*(HH+HGY)-HGY;
+    var width=(maxDepth+1)*(HW+HGX)-HGX,height=Math.max(HH,cursor-HGY);
     var wrap=document.createElement("div");wrap.className="htree";
     wrap.setAttribute("style","width:"+width+"px;height:"+height+"px");
-    var NS="http://www.w3.org/2000/svg",svg=document.createElementNS(NS,"svg");
+    var NS="http://www.w3.org/2000/svg",svg=document.createElementNS(NS,"svg"),cards=[];
     svg.setAttribute("width",width);svg.setAttribute("height",height);svg.setAttribute("aria-hidden","true");
-    links.forEach(function(l){
-      var a=l[0],b=l[1],x1=a.x+HW,y1=a.y+HH/2,x2=b.x,y2=b.y+HH/2,mx=Math.round((x1+x2)/2);
-      var path=document.createElementNS(NS,"path");
-      path.setAttribute("d","M"+x1+" "+y1+"C"+mx+" "+y1+" "+mx+" "+y2+" "+x2+" "+y2);
-      path.setAttribute("style","stroke:"+branchColor(b.p));
-      svg.appendChild(path);
-    });
+    function line(d,color){var pa=document.createElementNS(NS,"path");pa.setAttribute("d",d);pa.setAttribute("style","stroke:"+color);svg.appendChild(pa)}
+    function walkN(n){
+      var cL=n.y+HH/2,sx=n.x+HW,startX=sx,cLast=cL,j;
+      if(n.mates.length){
+        startX=sx+BR;cLast=n.y+n.mates.length*(HH+SPG)+HH/2;
+        line("M"+sx+" "+cL+"H"+startX,"var(--conn)");
+        n.mates.forEach(function(m,i){
+          var cS=n.y+(i+1)*(HH+SPG)+HH/2;
+          line("M"+sx+" "+cS+"H"+startX,"var(--conn)");
+          cards.push(hCard({p:m,x:n.x,y:n.y+(i+1)*(HH+SPG),kids:[],mates:[]},n.p));
+        });
+        line("M"+startX+" "+cL+"V"+cLast,"var(--conn)");
+      }
+      n.kids.forEach(function(k){
+        var sy=cL;
+        if(n.mates.length){
+          j=-1;(k.p.parents||[]).forEach(function(pid){var ix=n.mates.findIndex(function(m){return m.id===pid});if(ix>-1&&j<0)j=ix});
+          sy=j>-1?(cL+n.y+(j+1)*(HH+SPG)+HH/2)/2:(cL+cLast)/2;
+        }
+        var ex=k.x,ey=k.y+HH/2,mx=Math.round((startX+ex)/2);
+        line("M"+startX+" "+sy+"C"+mx+" "+sy+" "+mx+" "+ey+" "+ex+" "+ey,branchColor(k.p));
+        walkN(k);
+      });
+      cards.push(hCard(n));
+    }
+    trees.forEach(walkN);
     wrap.appendChild(svg);
-    nodes.forEach(function(n){wrap.appendChild(hCard(n))});
+    cards.forEach(function(c){wrap.appendChild(c)});
     t.appendChild(wrap);
   }
   /* ---------- end horizontal tree ---------- */
@@ -929,10 +956,21 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
     row.appendChild(tog);row.appendChild(nm);
     var yv=years(p)||(isLiving(p)?"Living":"");
     if(yv){var y=document.createElement("span");y.className="oyrs";y.textContent=yv;row.appendChild(y)}
-    if(mates.length){var m=document.createElement("span");m.className="omate";m.textContent=(mates.length>1?"Partners: ":"Partner: ")+mates.map(function(x){return x.name}).join(", ");row.appendChild(m)}
     if(note){var nt=document.createElement("span");nt.className="onote";nt.textContent=note;row.appendChild(nt)}
     if(kids.length){var c=document.createElement("span");c.className="ocount";var n=descendantCount(ids,{});c.textContent=n+(n===1?" descendant":" descendants");row.appendChild(c)}
     li.appendChild(row);
+    mates.forEach(function(mt){
+      var r2=document.createElement("div");r2.className="orow";
+      var sp=document.createElement("span");sp.className="ospace";
+      var nb=document.createElement("button");nb.type="button";nb.className="oname"+(isLiving(mt)?"":" gone");
+      nb.setAttribute("data-id",mt.id);nb.setAttribute("aria-pressed",String(selected===mt.id));nb.textContent=mt.name;
+      nb.onclick=function(){selected=(selected===mt.id?null:mt.id);delArmed=false;closeModes();render()};
+      r2.appendChild(sp);r2.appendChild(nb);
+      var yv2=years(mt)||(isLiving(mt)?"Living":"");
+      if(yv2){var y2=document.createElement("span");y2.className="oyrs";y2.textContent=yv2;r2.appendChild(y2)}
+      var lb=document.createElement("span");lb.className="onote";lb.textContent="married to "+p.name;r2.appendChild(lb);
+      li.appendChild(r2);
+    });
     if(open&&kids.length){
       var ul=document.createElement("ul"),np={};Object.keys(path).forEach(function(k){np[k]=1});np[p.id]=1;
       kids.forEach(function(c2){
@@ -1165,7 +1203,7 @@ textarea{resize:vertical;font:inherit;line-height:1.45}
     buildIndex();applyMode();renderTree();renderDetail();fillNames();syncFocusBar();
     var n=people.length;
     var married=people.filter(function(p){return !hasParents(p)&&(p.partners||[]).some(function(id){var m=byId(id);return m&&hasParents(m)})}).length;
-    $("count").textContent=n?n+(n===1?" person":" people")+" in the tree, "+people.filter(isLiving).length+" living"+(married?" ("+married+" married in and are shown beside their spouse)":"")+". Select a card for details.":"No one added yet.";
+    $("count").textContent=n?n+(n===1?" person":" people")+" in the tree, "+people.filter(isLiving).length+" living"+(married?" ("+married+" married into the family)":"")+". Select a card for details.":"No one added yet.";
     if(document.body.classList.contains("formmode")){
       var keep={p1:$("p1").value,p2:$("p2").value};
       fillSelects();
